@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Theo dõi thi hành văn bản QPPL</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css?v=2">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    <span>Tổ chức thi hành VBQPPL</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item active" data-target="dashboard">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Dashboard Tổng quan</span>
+                    </li>
+                    <li class="nav-item has-submenu" data-target="module1" id="nav-module1">
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <i class="fa-solid fa-file-contract"></i>
+                                <span>Kế hoạch Triển khai THVBQPPL</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down submenu-arrow" style="font-size: 0.8rem; transition: transform 0.2s;"></i>
+                        </div>
+                    </li>
+                    <li class="submenu-container" id="submenu-module1" style="display: none; list-style: none; padding-left: 36px; margin: 0 12px 8px 12px;">
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 4px;">
+                            <li class="submenu-item" data-sub="coquan" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Kế hoạch triển khai của cơ quan
+                            </li>
+                            <li class="submenu-item" data-sub="vanban_trienkhai" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Văn bản triển khai
+                            </li>
+                            <li class="submenu-item" data-sub="nhan" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Nhận kế hoạch triển khai
+                            </li>
+                            <li class="submenu-item" data-sub="thongke" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Thống kê & Phân tích
+                            </li>
+                            <!-- Tạm ẩn submenu Nhật ký triển khai
+                            <li class="submenu-item" data-sub="nhatky" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Nhật ký triển khai
+                            </li>
+                            -->
+                        </ul>
+                    </li>
+                    <li class="nav-item has-submenu" data-target="module2" id="nav-module2">
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <i class="fa-solid fa-sitemap"></i>
+                                <span>Kế hoạch Theo dõi việc THVBQPPL</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down submenu-arrow" style="font-size: 0.8rem; transition: transform 0.2s;"></i>
+                        </div>
+                    </li>
+                    <li class="submenu-container" id="submenu-module2" style="display: none; list-style: none; padding-left: 36px; margin: 0 12px 8px 12px;">
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 4px;">
+                            <li class="submenu-item" data-sub="linhvuc" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Lĩnh vực trọng tâm, liên ngành
+                            </li>
+                            <li class="submenu-item" data-sub="kehoach_coquan" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Kế hoạch theo dõi của cơ quan
+                            </li>
+                            <li class="submenu-item" data-sub="kehoach_nhan" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Nhận kế hoạch theo dõi
+                            </li>
+                            <li class="submenu-item" data-sub="danhmuc" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                DMVB trọng tâm liên ngành
+                            </li>
+                            <li class="submenu-item" data-sub="tree" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Cây Kế hoạch
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item" data-target="module3">
+                        <i class="fa-solid fa-circle-question"></i>
+                        <span>Hướng dẫn Nghiệp vụ</span>
+                    </li>
+                    <li class="nav-item has-submenu" data-target="module4" id="nav-module4">
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <i class="fa-solid fa-folder-open"></i>
+                                <span>Hướng dẫn áp dụng</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down submenu-arrow" style="font-size: 0.8rem; transition: transform 0.2s;"></i>
+                        </div>
+                    </li>
+                    <li class="submenu-container" id="submenu-module4" style="display: none; list-style: none; padding-left: 36px; margin: 0 12px 8px 12px;">
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 4px;">
+                            <li class="submenu-item" data-sub="nhap_hd" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Nhập hướng dẫn áp dụng
+                            </li>
+                            <li class="submenu-item" data-sub="nhan_hd" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Nhận hướng dẫn áp dụng
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item has-submenu" data-target="module5" id="nav-module5">
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                                <span>Kiểm tra Thi hành</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down submenu-arrow" style="font-size: 0.8rem; transition: transform 0.2s;"></i>
+                        </div>
+                    </li>
+                    <li class="submenu-container" id="submenu-module5" style="display: none; list-style: none; padding-left: 36px; margin: 0 12px 8px 12px;">
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 4px;">
+                            <li class="submenu-item" data-sub="giaiDoan1" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Tiền kiểm
+                            </li>
+                            <li class="submenu-item" data-sub="giaiDoan2" style="padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all var(--transition-fast);">
+                                Đợt kiểm tra
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item" data-target="thuthap">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>Thu thập thông tin VBQPPL</span>
+                    </li>
+                    <li class="nav-item" data-target="reports">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>Báo cáo</span>
+                    </li>
+                    <li class="nav-item" data-target="rbac">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span>Quản lý Phân quyền</span>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar">Admin</div>
+                    <div class="info">
+                        <span class="name">Nguyễn Văn A</span>
+                        <span class="role">Bộ Tư pháp</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <button id="toggle-sidebar" class="icon-btn"><i class="fa-solid fa-bars"></i></button>
+                    <h2 id="page-title">Dashboard Tổng quan</h2>
+                </div>
+                <div class="header-right">
+                    <div class="account-switcher-container"
+                        style="margin-right: 12px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);"><i
+                                class="fa-solid fa-user-shield"></i> Tài khoản:</span>
+                        <select id="global-account-switcher" class="form-control"
+                            style="background: white; border: 1px solid var(--border-color); border-radius: 20px; padding: 6px 12px; font-weight: 600; font-size: 0.85rem; color: var(--primary); cursor: pointer; outline: none; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                            <!-- Options will be populated by JS -->
+                        </select>
+                    </div>
+                    <div class="search-bar">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" placeholder="Tra cứu số hiệu văn bản...">
+                    </div>
+                    <button class="icon-btn notification-btn">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="badge" id="notification-badge">3</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Views Container -->
+            <div class="content-wrapper" id="content-wrapper">
+                <!-- Vùng nội dung sẽ được render bằng JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="js/data.js?v=2"></script>
+    <script src="js/app.js?v=2"></script>
+</body>
+
+</html>

@@ -1,0 +1,1583 @@
+diff --git a/js/app.js b/js/app.js
+index 97dba06..9dcb9ce 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -58,15 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
+                 renderModule5View();
+                 break;
+             case 'thuthap':
+-                contentWrapper.innerHTML = `
+-                    <div class="glass-card" style="display: flex; align-items: center; justify-content: center; height: 100%;">
+-                        <div style="text-align: center; color: var(--text-muted);">
+-                            <i class="fa-solid fa-person-digging" style="font-size: 3rem; margin-bottom: 16px; color: #94a3b8;"></i>
+-                            <h3>Tính năng đang phát triển</h3>
+-                            <p>Tính năng Thu thập thông tin VBQPPL sẽ sớm được cập nhật.</p>
+-                        </div>
+-                    </div>
+-                `;
++                renderThuThapView();
+                 break;
+             case 'rbac':
+                 renderRBACView();
+@@ -5240,6 +5232,1561 @@ document.addEventListener('DOMContentLoaded', () => {
+         renderResults('');
+     }
+ 
++    // ==========================================
++    // MODULE: THU THẬP THÔNG TIN VBQPPL
++    // ==========================================
++    window.thuThapTab = 'dashboard';
++    window.thongTinPage = 1;
++    window.yeuCauPage = 1;
++    window.phanAnhPage = 1;
++    window.tinBaoChiPage = 1;
++    window.hoatDongPage = 1;
++    window.ketNoiPage = 1;
++
++    window.selectedTTIds = []; // Stores selected checkbox IDs
++
++    window.ttFilters = {
++        nguon: '',
++        linhVuc: '',
++        trangThai: '',
++        tuNgay: '',
++        denNgay: '',
++        search: '',
++        chuDeId: ''
++    };
++
++    window.switchThuThapTab = function (tabId) {
++        window.thuThapTab = tabId;
++        renderThuThapView(true); // Re-render tab buttons and content
++    };
++
++    window.renderThuThapView = function (tabOnly = false) {
++        if (!tabOnly) {
++            contentWrapper.innerHTML = `
++                <div class="glass-card" style="margin-bottom: 24px; display: flex; flex-direction: column; min-height: 650px; padding: 24px;">
++                    <div class="card-header" style="flex-shrink: 0; padding: 0 0 16px 0; border-bottom: none; display: flex; justify-content: space-between; align-items: center;">
++                        <h2 class="card-title" style="font-size: 1.4rem; font-weight: 700; color: var(--primary);">Thu thập thông tin thi hành VBQPPL</h2>
++                    </div>
++                    
++                    <div class="tabs-container" id="thuthap-tabs-header" style="overflow-x: auto; white-space: nowrap; display: flex; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 20px;">
++                        <!-- Tabs will be rendered here dynamically -->
++                    </div>
++                    
++                    <div id="thu-thap-tab-content" style="flex-grow: 1;"></div>
++                </div>
++            `;
++        }
++
++        const tabsHeader = document.getElementById('thuthap-tabs-header');
++        if (tabsHeader) {
++            const tabs = [
++                { id: 'dashboard', label: 'Dashboard Tổng hợp', icon: 'fa-chart-line' },
++                { id: 'csdl', label: 'Thông tin chung', icon: 'fa-database' },
++                { id: 'kenh1', label: 'Báo cáo của cơ quan', icon: 'fa-building' },
++                { id: 'kenh2', label: 'Phản ánh kiến nghị', icon: 'fa-comments' },
++                { id: 'kenh3', label: 'Thông tin đại chúng', icon: 'fa-newspaper' },
++                { id: 'kenh4', label: 'Hoạt động kiểm tra', icon: 'fa-clipboard-check' },
++                { id: 'kenh5', label: 'Kết nối hệ thống nguồn', icon: 'fa-network-wired' },
++                { id: 'chu-de', label: 'Tạo chủ đề', icon: 'fa-tags' }
++            ];
++
++            tabsHeader.innerHTML = tabs.map(t => `
++                <button class="tab-btn${window.thuThapTab === t.id ? ' active' : ''}" style="display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-weight: 500;" onclick="switchThuThapTab('${t.id}')">
++                    <i class="fa-solid ${t.icon}"></i> ${t.label}
++                </button>
++            `).join('');
++        }
++
++        const container = document.getElementById('thu-thap-tab-content');
++        if (container) {
++            container.innerHTML = '';
++            switch (window.thuThapTab) {
++                case 'dashboard':
++                    renderTTDashboard(container);
++                    break;
++                case 'csdl':
++                    renderTTCSDL(container);
++                    break;
++                case 'kenh1':
++                    renderTTKenh1(container);
++                    break;
++                case 'kenh2':
++                    renderTTKenh2(container);
++                    break;
++                case 'kenh3':
++                    renderTTKenh3(container);
++                    break;
++                case 'kenh4':
++                    renderTTKenh4(container);
++                    break;
++                case 'kenh5':
++                    renderTTKenh5(container);
++                    break;
++                case 'chu-de':
++                    renderTTChuDe(container);
++                    break;
++            }
++        }
++    };
++
++    // --- TAB 1: DASHBOARD ---
++    function renderTTDashboard(container) {
++        container.innerHTML = `
++            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 24px;">
++                <div class="glass-card" style="padding: 20px; display: flex; align-items: center; gap: 16px; background: rgba(59, 130, 246, 0.05); border: 1px solid var(--border-color);">
++                    <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(59, 130, 246, 0.1); display: flex; align-items: center; justify-content: center; color: var(--primary);">
++                        <i class="fa-solid fa-folder-open" style="font-size: 1.5rem;"></i>
++                    </div>
++                    <div>
++                        <h4 style="margin: 0; font-size: 1.8rem; font-weight: 700; color: var(--text-main);">${mockData.thongTinTheoDoi.length}</h4>
++                        <span style="font-size: 0.85rem; color: var(--text-muted);">Tổng số thông tin thu thập</span>
++                    </div>
++                </div>
++                <div class="glass-card" style="padding: 20px; display: flex; align-items: center; gap: 16px; background: rgba(16, 185, 129, 0.05); border: 1px solid var(--border-color);">
++                    <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; color: #10b981;">
++                        <i class="fa-solid fa-check-double" style="font-size: 1.5rem;"></i>
++                    </div>
++                    <div>
++                        <h4 style="margin: 0; font-size: 1.8rem; font-weight: 700; color: var(--text-main);">${mockData.thongTinTheoDoi.filter(x => x.trangThaiXuLy === 'Đã xử lý').length}</h4>
++                        <span style="font-size: 0.85rem; color: var(--text-muted);">Đã xử lý xong</span>
++                    </div>
++                </div>
++                <div class="glass-card" style="padding: 20px; display: flex; align-items: center; gap: 16px; background: rgba(245, 158, 11, 0.05); border: 1px solid var(--border-color);">
++                    <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(245, 158, 11, 0.1); display: flex; align-items: center; justify-content: center; color: var(--status-warning);">
++                        <i class="fa-solid fa-hourglass-half" style="font-size: 1.5rem;"></i>
++                    </div>
++                    <div>
++                        <h4 style="margin: 0; font-size: 1.8rem; font-weight: 700; color: var(--text-main);">${mockData.thongTinTheoDoi.filter(x => x.trangThaiXuLy === 'Đang xử lý').length}</h4>
++                        <span style="font-size: 0.85rem; color: var(--text-muted);">Đang xử lý</span>
++                    </div>
++                </div>
++                <div class="glass-card" style="padding: 20px; display: flex; align-items: center; gap: 16px; background: rgba(99, 102, 241, 0.05); border: 1px solid var(--border-color);">
++                    <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(99, 102, 241, 0.1); display: flex; align-items: center; justify-content: center; color: #6366f1;">
++                        <i class="fa-solid fa-tags" style="font-size: 1.5rem;"></i>
++                    </div>
++                    <div>
++                        <h4 style="margin: 0; font-size: 1.8rem; font-weight: 700; color: var(--text-main);">${mockData.chuDeList.length}</h4>
++                        <span style="font-size: 0.85rem; color: var(--text-muted);">Số lượng chủ đề theo dõi</span>
++                    </div>
++                </div>
++            </div>
++
++            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px;">
++                <div class="glass-card" style="padding: 20px; border: 1px solid var(--border-color);">
++                    <h3 style="font-size: 1.1rem; color: var(--text-main); margin-top: 0; margin-bottom: 20px; font-weight: 600;"><i class="fa-solid fa-ranking-star"></i> Tình hình vướng mắc theo Văn bản QPPL</h3>
++                    <div style="display: flex; flex-direction: column; gap: 16px;">
++                        <div style="background: var(--bg-surface); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
++                            <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
++                                <strong>Luật Đất đai 2024 (Số 31/2024/QH15)</strong>
++                                <span class="badge-status badge-danger" style="font-size: 0.75rem;">18 vướng mắc</span>
++                            </div>
++                            <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden;">
++                                <div style="width: 90%; height: 100%; background: var(--status-danger); border-radius: 4px;"></div>
++                            </div>
++                        </div>
++                        <div style="background: var(--bg-surface); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
++                            <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
++                                <strong>Luật An toàn thực phẩm 2010 (Số 55/2010/QH12)</strong>
++                                <span class="badge-status badge-warning" style="font-size: 0.75rem;">8 vướng mắc</span>
++                            </div>
++                            <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden;">
++                                <div style="width: 45%; height: 100%; background: var(--status-warning); border-radius: 4px;"></div>
++                            </div>
++                        </div>
++                        <div style="background: var(--bg-surface); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
++                            <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
++                                <strong>Luật Thủy sản 2017 (Số 18/2017/QH14)</strong>
++                                <span class="badge-status badge-success" style="font-size: 0.75rem;">3 vướng mắc</span>
++                            </div>
++                            <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden;">
++                                <div style="width: 20%; height: 100%; background: #10b981; border-radius: 4px;"></div>
++                            </div>
++                        </div>
++                    </div>
++                </div>
++
++                <div class="glass-card" style="padding: 20px; border: 1px solid var(--border-color); display: flex; flex-direction: column; justify-content: space-between;">
++                    <h3 style="font-size: 1.1rem; color: var(--text-main); margin-top: 0; margin-bottom: 20px; font-weight: 600;"><i class="fa-solid fa-map-location-dot"></i> Bản đồ phân bổ nguồn tin cảnh báo</h3>
++                    <div style="display: flex; flex-direction: column; gap: 12px;">
++                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(239, 68, 68, 0.05); border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.15);">
++                            <span style="font-size: 0.9rem; font-weight: 500;"><i class="fa-solid fa-circle" style="color: var(--status-danger); font-size: 0.7rem; margin-right: 6px;"></i> Hệ thống TTHC Một cửa</span>
++                            <strong style="color: var(--status-danger);">Cảnh báo đỏ (3)</strong>
++                        </div>
++                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(245, 158, 11, 0.05); border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.15);">
++                            <span style="font-size: 0.9rem; font-weight: 500;"><i class="fa-solid fa-circle" style="color: var(--status-warning); font-size: 0.7rem; margin-right: 6px;"></i> Phản ánh kiến nghị người dân</span>
++                            <strong style="color: var(--status-warning);">Cảnh báo vàng (5)</strong>
++                        </div>
++                    </div>
++                    <p style="font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-top: 16px; margin-bottom: 0;">Số liệu cập nhật tự động theo thời gian thực từ các hệ thống liên thông.</p>
++                </div>
++            </div>
++        `;
++    }
++
++    // --- TAB 2: CSDL THÔNG TIN CHUNG ---
++    window.applyTTFilters = function () {
++        window.ttFilters.nguon = document.getElementById('filter-tt-nguon').value;
++        window.ttFilters.linhVuc = document.getElementById('filter-tt-linhvuc').value;
++        window.ttFilters.chuDeId = document.getElementById('filter-tt-chude').value;
++        window.ttFilters.trangThaiDongBo = document.getElementById('filter-tt-sync').value;
++        window.ttFilters.tuNgay = document.getElementById('filter-tt-tungay').value;
++        window.ttFilters.denNgay = document.getElementById('filter-tt-denngay').value;
++        window.ttFilters.search = document.getElementById('filter-tt-search').value.trim();
++        window.thongTinPage = 1;
++        renderThuThapTabContent();
++    };
++
++    window.resetTTFilters = function () {
++        window.ttFilters = {
++            nguon: '',
++            linhVuc: '',
++            trangThai: '',
++            tuNgay: '',
++            denNgay: '',
++            search: '',
++            chuDeId: '',
++            trangThaiDongBo: ''
++        };
++        window.thongTinPage = 1;
++        renderThuThapTabContent();
++    };
++
++    window.toggleTTSelectAll = function (mainCheckbox) {
++        const checkBoxes = document.querySelectorAll('.tt-row-checkbox');
++        window.selectedTTIds = [];
++        checkBoxes.forEach(cb => {
++            cb.checked = mainCheckbox.checked;
++            if (cb.checked) {
++                window.selectedTTIds.push(cb.value);
++            }
++        });
++        toggleGomNhomButtonState();
++    };
++
++    window.toggleTTRowSelect = function (cb) {
++        if (cb.checked) {
++            if (!window.selectedTTIds.includes(cb.value)) {
++                window.selectedTTIds.push(cb.value);
++            }
++        } else {
++            window.selectedTTIds = window.selectedTTIds.filter(id => id !== cb.value);
++        }
++        
++        // Update check-all checkbox state
++        const checkAll = document.getElementById('tt-select-all');
++        const checkBoxes = document.querySelectorAll('.tt-row-checkbox');
++        if (checkAll && checkBoxes.length) {
++            checkAll.checked = (window.selectedTTIds.length === checkBoxes.length);
++        }
++        toggleGomNhomButtonState();
++    };
++
++    function toggleGomNhomButtonState() {
++        const btn = document.getElementById('btn-tt-gomnhom');
++        if (btn) {
++            if (window.selectedTTIds.length > 0) {
++                btn.removeAttribute('disabled');
++                btn.style.opacity = '1';
++                btn.style.cursor = 'pointer';
++            } else {
++                btn.setAttribute('disabled', 'true');
++                btn.style.opacity = '0.5';
++                btn.style.cursor = 'not-allowed';
++            }
++        }
++    }
++
++    window.updateTTStatus = function (id, status) {
++        const record = mockData.thongTinTheoDoi.find(r => r.id === id);
++        if (record) {
++            record.trangThaiDongBo = status;
++            alert(`Đã cập nhật trạng thái thông tin thành: ${status}`);
++            renderThuThapTabContent();
++        }
++    };
++
++    window.deleteTTItem = function (id) {
++        if (confirm(`Bạn có chắc chắn muốn xóa bản ghi ${id}?`)) {
++            mockData.thongTinTheoDoi = mockData.thongTinTheoDoi.filter(r => r.id !== id);
++            window.selectedTTIds = window.selectedTTIds.filter(x => x !== id);
++            renderThuThapTabContent();
++        }
++    };
++
++    window.viewTTDetail = function (id) {
++        let item = mockData.thongTinTheoDoi.find(x => x.id === id);
++        if (!item) return;
++
++        let badgeClass = item.mucDoAnhHuong === 'Nghiêm trọng' || item.mucDoAnhHuong === 'Cao' ? 'badge-danger' : (item.mucDoAnhHuong === 'Trung bình' ? 'badge-warning' : 'badge-success');
++        let statusClass = item.trangThaiXuLy === 'Đã xử lý' ? 'badge-success' : (item.trangThaiXuLy === 'Đang xử lý' ? 'badge-warning' : 'badge-danger');
++
++        let syncStatus = item.trangThaiDongBo || 'Chưa xử lý';
++        let syncStatusBadge = '';
++        if (syncStatus === 'Đồng bộ') {
++            syncStatusBadge = `<span class="badge-status badge-success" style="background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3);">Đồng bộ</span>`;
++        } else if (syncStatus === 'Loại bỏ') {
++            syncStatusBadge = `<span class="badge-status badge-danger" style="background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.3);">Loại bỏ</span>`;
++        } else {
++            syncStatusBadge = `<span class="badge-status badge-warning" style="background: rgba(245,158,11,0.1); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3);">Chưa xử lý</span>`;
++        }
++
++        let modalHTML = `
++            <div id="tt-detail-modal" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;">
++                <div class="glass-card" style="width: 750px; background: white; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
++                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
++                        <h3 style="font-size: 1.15rem; font-weight: 600; color: var(--primary); margin: 0;">Chi tiết Thông tin theo dõi THPL</h3>
++                        <button class="icon-btn" onclick="document.getElementById('tt-detail-modal').remove()" style="font-size: 1.5rem; line-height: 1;">&times;</button>
++                    </div>
++                    <div style="display: grid; grid-template-columns: 140px 1fr; gap: 12px; font-size: 0.95rem; line-height: 1.5; max-height: 60vh; overflow-y: auto;">
++                        <div style="color: var(--text-muted); font-weight: 500;">Tiêu đề:</div>
++                        <div style="font-weight: 600; color: var(--text-main);">${item.tieuDe}</div>
++                        
++                        <div style="color: var(--text-muted); font-weight: 500;">Nguồn:</div>
++                        <div><span class="badge-status badge-success" style="background: rgba(29,78,216,0.05); color: var(--primary); border: 1px solid rgba(29,78,216,0.2);">${item.nguonThongTin}</span></div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">Văn bản liên quan:</div>
++                        <div><strong>${item.vanBanLienQuan}</strong> (Khoản/Điều: ${item.dieuKhoanLienQuan || 'N/A'})</div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">Lĩnh vực:</div>
++                        <div>${item.linhVuc}</div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">Địa bàn:</div>
++                        <div>${item.diaBan}</div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">Ngày nhập:</div>
++                        <div>${formatDate(item.ngayTao)}</div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">Mức độ ảnh hưởng:</div>
++                        <div><span class="badge-status ${badgeClass}">${item.mucDoAnhHuong || 'Trung bình'}</span></div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">Trạng thái xử lý:</div>
++                        <div><span class="badge-status ${statusClass}">${item.trangThaiXuLy || 'Đang xử lý'}</span></div>
++
++                        <div style="color: var(--text-muted); font-weight: 500;">TT Đồng bộ:</div>
++                        <div>${syncStatusBadge}</div>
++
++                        <div style="color: var(--text-muted); font-weight: 500; grid-column: span 2; margin-top: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px;">Nội dung chi tiết:</div>
++                        <div style="grid-column: span 2; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); white-space: pre-line; font-size: 0.9rem;">${item.noiDungChiTiet}</div>
++                    </div>
++                    <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
++                        <button class="btn btn-secondary" onclick="document.getElementById('tt-detail-modal').remove()">Đóng</button>
++                    </div>
++                </div>
++            </div>
++        `;
++        document.body.insertAdjacentHTML('beforeend', modalHTML);
++    };
++
++    window.openCreateTTModal = function (id = null) {
++        let item = id ? mockData.thongTinTheoDoi.find(x => x.id === id) : null;
++        let vbOptions = mockData.csdlQuocGia.map(v => {
++            let isSel = item && item.vanBanLienQuan === v.ten ? 'selected' : '';
++            return `<option value="${v.ten}" ${isSel}>${v.ten} (${v.soHieu})</option>`;
++        }).join('');
++
++        let modalHTML = `
++            <div id="create-tt-modal" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;">
++                <div class="glass-card" style="width: 700px; background: white; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;">
++                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
++                        <h3 style="font-size: 1.15rem; font-weight: 600; color: var(--primary); margin: 0;">${item ? 'Cập nhật' : 'Nhập'} thông tin theo dõi thi hành pháp luật</h3>
++                        <button class="icon-btn" onclick="document.getElementById('create-tt-modal').remove()" style="font-size: 1.5rem; line-height: 1;">&times;</button>
++                    </div>
++                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
++                        <div class="form-group" style="grid-column: span 2;">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Tiêu đề thông tin <span style="color:red">*</span></label>
++                            <input type="text" id="create-tt-tieuDe" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;" placeholder="Tóm tắt ngắn gọn vấn đề..." value="${item ? item.tieuDe : ''}">
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Nguồn thông tin</label>
++                            <select id="create-tt-nguon" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;">
++                                <option ${item && item.nguonThongTin === 'Báo chí' ? 'selected' : ''}>Báo chí</option>
++                                <option ${item && item.nguonThongTin === 'Thông tin đại chúng' ? 'selected' : ''}>Thông tin đại chúng</option>
++                                <option ${item && item.nguonThongTin === 'Phản ánh kiến nghị' ? 'selected' : ''}>Phản ánh kiến nghị</option>
++                                <option ${item && item.nguonThongTin === 'Thanh tra, kiểm tra' ? 'selected' : ''}>Thanh tra, kiểm tra</option>
++                                <option ${item && item.nguonThongTin === 'Yêu cầu báo cáo' ? 'selected' : ''}>Yêu cầu báo cáo</option>
++                                <option ${item && item.nguonThongTin === 'Kết nối hệ thống nguồn' ? 'selected' : ''}>Kết nối hệ thống nguồn</option>
++                            </select>
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Văn bản liên quan <span style="color:red">*</span></label>
++                            <select id="create-tt-vanban" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;">
++                                ${vbOptions}
++                            </select>
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Điều/Khoản liên quan</label>
++                            <input type="text" id="create-tt-dieukhoan" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;" placeholder="VD: Điều 14" value="${item && item.dieuKhoanLienQuan ? item.dieuKhoanLienQuan : ''}">
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Địa bàn phát sinh</label>
++                            <input type="text" id="create-tt-diaban" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;" placeholder="VD: Hà Nội" value="${item ? item.diaBan : ''}">
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Lĩnh vực theo dõi</label>
++                            <select id="create-tt-linhvuc" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;">
++                                <option ${item && item.linhVuc === 'Đất đai' ? 'selected' : ''}>Đất đai</option>
++                                <option ${item && item.linhVuc === 'An toàn thực phẩm' ? 'selected' : ''}>An toàn thực phẩm</option>
++                                <option ${item && item.linhVuc === 'Thủy sản' ? 'selected' : ''}>Thủy sản</option>
++                                <option ${item && item.linhVuc === 'Tài nguyên và Môi trường' ? 'selected' : ''}>Tài nguyên và Môi trường</option>
++                                <option ${item && item.linhVuc === 'Khác' ? 'selected' : ''}>Khác</option>
++                            </select>
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Mức độ ảnh hưởng</label>
++                            <select id="create-tt-mucdo" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;">
++                                <option ${item && item.mucDoAnhHuong === 'Thấp' ? 'selected' : ''}>Thấp</option>
++                                <option ${item && item.mucDoAnhHuong === 'Trung bình' ? 'selected' : ''}>Trung bình</option>
++                                <option ${item && item.mucDoAnhHuong === 'Cao' ? 'selected' : ''}>Cao</option>
++                                <option ${item && item.mucDoAnhHuong === 'Nghiêm trọng' ? 'selected' : ''}>Nghiêm trọng</option>
++                            </select>
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Trạng thái xử lý</label>
++                            <select id="create-tt-trangthai" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;">
++                                <option ${item && item.trangThaiXuLy === 'Đang xử lý' ? 'selected' : ''}>Đang xử lý</option>
++                                <option ${item && item.trangThaiXuLy === 'Đã xử lý' ? 'selected' : ''}>Đã xử lý</option>
++                            </select>
++                        </div>
++                        <div class="form-group">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Ngày tạo</label>
++                            <input type="date" id="create-tt-ngayTao" class="form-control" style="width: 100%; height: 38px; box-sizing: border-box;" value="${item ? item.ngayTao : new Date().toISOString().split('T')[0]}">
++                        </div>
++                        <div class="form-group" style="grid-column: span 2;">
++                            <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 6px;">Nội dung chi tiết <span style="color:red">*</span></label>
++                            <textarea id="create-tt-noidung" class="form-control" style="width: 100%; box-sizing: border-box;" rows="4" placeholder="Mô tả cụ thể nội dung phản ánh vướng mắc v.v...">${item ? item.noiDungChiTiet : ''}</textarea>
++                        </div>
++                    </div>
++                    <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
++                        <button class="btn btn-secondary" onclick="document.getElementById('create-tt-modal').remove()">Hủy</button>
++                        <button class="btn btn-primary" onclick="saveNewTTItem('${item ? item.id : ''}')">Lưu thông tin</button>
++                    </div>
++                </div>
++            </div>
++        `;
++        document.body.insertAdjacentHTML('beforeend', modalHTML);
++    };
++
++    window.saveNewTTItem = function (id = '') {
++        const tieuDe = document.getElementById('create-tt-tieuDe').value.trim();
++        const vanBan = document.getElementById('create-tt-vanban').value;
++        const noiDung = document.getElementById('create-tt-noidung').value.trim();
++
++        if (!tieuDe || !vanBan || !noiDung) {
++            alert('Vui lòng nhập đầy đủ các trường bắt buộc!');
++            return;
++        }
++
++        const nguonThongTin = document.getElementById('create-tt-nguon').value;
++        const dieuKhoanLienQuan = document.getElementById('create-tt-dieukhoan').value.trim();
++        const diaBan = document.getElementById('create-tt-diaban').value.trim() || 'Trung ương';
++        const linhVuc = document.getElementById('create-tt-linhvuc').value;
++        const mucDoAnhHuong = document.getElementById('create-tt-mucdo').value;
++        const trangThaiXuLy = document.getElementById('create-tt-trangthai').value;
++        const ngayTao = document.getElementById('create-tt-ngayTao').value;
++
++        if (id) {
++            let item = mockData.thongTinTheoDoi.find(x => x.id === id);
++            if (item) {
++                item.tieuDe = tieuDe;
++                item.nguonThongTin = nguonThongTin;
++                item.vanBanLienQuan = vanBan;
++                item.dieuKhoanLienQuan = dieuKhoanLienQuan;
++                item.diaBan = diaBan;
++                item.linhVuc = linhVuc;
++                item.mucDoAnhHuong = mucDoAnhHuong;
++                item.noiDungChiTiet = noiDung;
++                item.trangThaiXuLy = trangThaiXuLy;
++                item.ngayTao = ngayTao;
++            }
++            alert('Đã cập nhật bản ghi thành công!');
++        } else {
++            mockData.thongTinTheoDoi.unshift({
++                id: 'TT' + String(mockData.thongTinTheoDoi.length + 1).padStart(2, '0'),
++                tieuDe: tieuDe,
++                nguonThongTin: nguonThongTin,
++                vanBanLienQuan: vanBan,
++                dieuKhoanLienQuan: dieuKhoanLienQuan,
++                diaBan: diaBan,
++                linhVuc: linhVuc,
++                mucDoAnhHuong: mucDoAnhHuong,
++                noiDungChiTiet: noiDung,
++                taiLieuDinhKem: 'document_manual_uploaded.pdf',
++                trangThaiXuLy: trangThaiXuLy,
++                ngayTao: ngayTao,
++                isManual: true
++            });
++            alert('Đã thêm bản ghi Thông tin theo dõi THPL thành công!');
++        }
++
++        document.getElementById('create-tt-modal').remove();
++        renderThuThapTabContent();
++    };
++
++    function renderTTCSDL(container) {
++        const pageSize = 10;
++
++        let filtered = mockData.thongTinTheoDoi.filter(item => {
++            if (window.ttFilters.nguon && item.nguonThongTin !== window.ttFilters.nguon) return false;
++            if (window.ttFilters.linhVuc && item.linhVuc !== window.ttFilters.linhVuc) return false;
++            if (window.ttFilters.chuDeId && item.chuDeId !== window.ttFilters.chuDeId) return false;
++            if (window.ttFilters.trangThaiDongBo) {
++                let status = item.trangThaiDongBo || 'Chưa xử lý';
++                if (window.ttFilters.trangThaiDongBo !== status) return false;
++            }
++            if (window.ttFilters.tuNgay && item.ngayTao && item.ngayTao < window.ttFilters.tuNgay) return false;
++            if (window.ttFilters.denNgay && item.ngayTao && item.ngayTao > window.ttFilters.denNgay) return false;
++            if (window.ttFilters.search) {
++                let s = window.ttFilters.search.toLowerCase();
++                let matchTieuDe = item.tieuDe && item.tieuDe.toLowerCase().includes(s);
++                let matchDetail = item.noiDungChiTiet && item.noiDungChiTiet.toLowerCase().includes(s);
++                let matchVanBan = item.vanBanLienQuan && item.vanBanLienQuan.toLowerCase().includes(s);
++                if (!matchTieuDe && !matchDetail && !matchVanBan) return false;
++            }
++            return true;
++        });
++
++        const totalItems = filtered.length;
++        const totalPages = Math.ceil(totalItems / pageSize) || 1;
++        if (window.thongTinPage > totalPages) window.thongTinPage = totalPages;
++        const startIndex = (window.thongTinPage - 1) * pageSize;
++        const paginated = filtered.slice(startIndex, startIndex + pageSize);
++
++        let rows = paginated.map((item, idx) => {
++            const stt = startIndex + idx + 1;
++            const isChecked = window.selectedTTIds.includes(item.id);
++
++            // Fetch topic title if assigned
++            let topicBadge = '';
++            if (item.chuDeId) {
++                const topic = mockData.chuDeList.find(c => c.id === item.chuDeId);
++                if (topic) {
++                    topicBadge = `<div style="margin-top: 6px;"><span class="badge-status badge-success" style="background: rgba(99, 102, 241, 0.08); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.15); font-size: 0.75rem; padding: 2px 6px; border-radius: 4px;"><i class="fa-solid fa-tag"></i> ${topic.ten}</span></div>`;
++                }
++            }
++
++            let badgeClass = item.mucDoAnhHuong === 'Nghiêm trọng' || item.mucDoAnhHuong === 'Cao' ? 'badge-danger' : (item.mucDoAnhHuong === 'Trung bình' ? 'badge-warning' : 'badge-success');
++            let statusClass = item.trangThaiXuLy === 'Đã xử lý' ? 'badge-success' : (item.trangThaiXuLy === 'Đang xử lý' ? 'badge-warning' : 'badge-danger');
++
++            let syncStatus = item.trangThaiDongBo || 'Chưa xử lý';
++            let syncStatusBadge = '';
++            if (syncStatus === 'Đồng bộ') {
++                syncStatusBadge = `<span class="badge-status badge-success" style="background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3);">Đồng bộ</span>`;
++            } else if (syncStatus === 'Loại bỏ') {
++                syncStatusBadge = `<span class="badge-status badge-danger" style="background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.3);">Loại bỏ</span>`;
++            } else {
++                syncStatusBadge = `<span class="badge-status badge-warning" style="background: rgba(245,158,11,0.1); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3);">Chưa xử lý</span>`;
++            }
++
++            // 5 custom action buttons mapping
++            const editBtn = item.isManual ?
++                `<button class="btn-action-custom btn-blue-fill" title="Sửa thông tin thủ công" onclick="openCreateTTModal('${item.id}')"><i class="fa-solid fa-pencil"></i></button>` :
++                `<button class="btn-action-custom btn-dimmed-fill" title="Không thể sửa thông tin đồng bộ" disabled><i class="fa-solid fa-pencil"></i></button>`;
++
++            const syncBtn = !item.isManual ?
++                `<button class="btn-action-custom btn-blue-fill" title="Dữ liệu đồng bộ từ: ${item.nguonThongTin}" onclick="alert('Dữ liệu được liên kết tự động từ hệ thống nguồn: ${item.nguonThongTin}')"><i class="fa-solid fa-link"></i></button>` :
++                `<button class="btn-action-custom btn-dimmed-fill" title="Bản ghi nhập thủ công (không có liên kết nguồn)" disabled><i class="fa-solid fa-link"></i></button>`;
++
++            const approveBtn = `<button class="btn-action-custom btn-green-fill" title="Đồng bộ thông tin" onclick="updateTTStatus('${item.id}', 'Đồng bộ')"><i class="fa-solid fa-check-double"></i></button>`;
++            const rejectBtn = `<button class="btn-action-custom btn-orange-fill" title="Loại bỏ thông tin" onclick="updateTTStatus('${item.id}', 'Loại bỏ')"><i class="fa-solid fa-ban"></i></button>`;
++
++            return `
++                <tr data-id="${item.id}">
++                    <td style="text-align: center;"><input type="checkbox" class="tt-row-checkbox" value="${item.id}" ${isChecked ? 'checked' : ''} onchange="toggleTTRowSelect(this)" style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--primary);"></td>
++                    <td style="text-align: center;">${stt}</td>
++                    <td style="max-width: 350px; font-weight: 500; color: var(--text-main); white-space: normal;">
++                        <div>${item.tieuDe}</div>
++                        ${topicBadge}
++                    </td>
++                    <td><span class="badge-status badge-success" style="background: rgba(29,78,216,0.05); color: var(--primary); border: 1px solid rgba(29,78,216,0.2);">${item.nguonThongTin}</span></td>
++                    <td>${item.vanBanLienQuan}</td>
++                    <td>${item.linhVuc}</td>
++                    <td>${item.diaBan}</td>
++                    <td>${formatDate(item.ngayTao)}</td>
++                    <td><span class="badge-status ${badgeClass}">${item.mucDoAnhHuong || 'Trung bình'}</span></td>
++                    <td><span class="badge-status ${statusClass}">${item.trangThaiXuLy || 'Đang xử lý'}</span></td>
++                    <td>${syncStatusBadge}</td>
++                    <td>
++                        <div style="display: flex; gap: 4px; align-items: center;">
++                            <button class="btn-action-custom btn-blue-fill" title="Xem chi tiết" onclick="viewTTDetail('${item.id}')"><i class="fa-solid fa-eye"></i></button>
++                            ${approveBtn}
++                            ${rejectBtn}
++                            ${editBtn}
++                            ${syncBtn}
++                            <button class="btn-action-custom btn-red-fill" title="Xóa" onclick="deleteTTItem('${item.id}')"><i class="fa-solid fa-trash"></i></button>
++                        </div>
++                    </td>
++                </tr>
++            `;
++        }).join('');
++
++        // Prepare topic filter options
++        const topicFilterOptions = mockData.chuDeList.map(c => `
++            <option value="${c.id}" ${window.ttFilters.chuDeId === c.id ? 'selected' : ''}>${c.ten}</option>
++        `).join('');
++
++        container.innerHTML = `
++            <style>
++                .btn-action-custom {
++                    display: inline-flex;
++                    align-items: center;
++                    justify-content: center;
++                    width: 28px;
++                    height: 28px;
++                    border-radius: 6px;
++                    border: none;
++                    cursor: pointer;
++                    font-size: 0.8rem;
++                    color: white !important;
++                    padding: 0;
++                    margin: 0;
++                    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
++                    transition: transform 0.1s ease;
++                }
++                .btn-action-custom:active:not([disabled]) {
++                    transform: scale(0.95);
++                }
++                .btn-action-custom.btn-blue-fill {
++                    background-color: #2b6cb0 !important;
++                }
++                .btn-action-custom.btn-blue-fill:hover {
++                    background-color: #2b6cb0 !important;
++                    opacity: 0.9;
++                }
++                .btn-action-custom.btn-green-fill {
++                    background-color: #38a169 !important;
++                }
++                .btn-action-custom.btn-green-fill:hover {
++                    background-color: #38a169 !important;
++                    opacity: 0.9;
++                }
++                .btn-action-custom.btn-orange-fill {
++                    background-color: #dd6b20 !important;
++                }
++                .btn-action-custom.btn-orange-fill:hover {
++                    background-color: #dd6b20 !important;
++                    opacity: 0.9;
++                }
++                .btn-action-custom.btn-red-fill {
++                    background-color: #e53e3e !important;
++                }
++                .btn-action-custom.btn-red-fill:hover {
++                    background-color: #e53e3e !important;
++                    opacity: 0.9;
++                }
++                .btn-action-custom.btn-dimmed-fill {
++                    background-color: #edf2f7 !important;
++                    color: #a0aec0 !important;
++                    cursor: not-allowed;
++                    box-shadow: none;
++                }
++            </style>
++            <!-- Filters row -->
++            <div style="display: flex; justify-content: space-between; margin-bottom: 20px; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%;">
++                <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; flex: 1;">
++                    <select class="form-control" style="width: 150px; height: 38px;" id="filter-tt-nguon" onchange="applyTTFilters()">
++                        <option value="">Tất cả Nguồn</option>
++                        <option value="Báo chí" ${window.ttFilters.nguon === 'Báo chí' ? 'selected' : ''}>Báo chí</option>
++                        <option value="Thông tin đại chúng" ${window.ttFilters.nguon === 'Thông tin đại chúng' ? 'selected' : ''}>Thông tin đại chúng</option>
++                        <option value="Phản ánh kiến nghị" ${window.ttFilters.nguon === 'Phản ánh kiến nghị' ? 'selected' : ''}>Phản ánh kiến nghị</option>
++                        <option value="Thanh tra, kiểm tra" ${window.ttFilters.nguon === 'Thanh tra, kiểm tra' ? 'selected' : ''}>Thanh tra, kiểm tra</option>
++                        <option value="Yêu cầu báo cáo" ${window.ttFilters.nguon === 'Yêu cầu báo cáo' ? 'selected' : ''}>Yêu cầu báo cáo</option>
++                        <option value="Kết nối hệ thống nguồn" ${window.ttFilters.nguon === 'Kết nối hệ thống nguồn' ? 'selected' : ''}>Kết nối hệ thống nguồn</option>
++                    </select>
++                    <select class="form-control" style="width: 150px; height: 38px;" id="filter-tt-linhvuc" onchange="applyTTFilters()">
++                        <option value="">Tất cả Lĩnh vực</option>
++                        <option value="Đất đai" ${window.ttFilters.linhVuc === 'Đất đai' ? 'selected' : ''}>Đất đai</option>
++                        <option value="An toàn thực phẩm" ${window.ttFilters.linhVuc === 'An toàn thực phẩm' ? 'selected' : ''}>An toàn thực phẩm</option>
++                        <option value="Thủy sản" ${window.ttFilters.linhVuc === 'Thủy sản' ? 'selected' : ''}>Thủy sản</option>
++                    </select>
++                    <select class="form-control" style="width: 150px; height: 38px;" id="filter-tt-chude" onchange="applyTTFilters()">
++                        <option value="">Tất cả Chủ đề</option>
++                        ${topicFilterOptions}
++                    </select>
++                    <select class="form-control" style="width: 160px; height: 38px;" id="filter-tt-sync" onchange="applyTTFilters()">
++                        <option value="">Tất cả TT đồng bộ</option>
++                        <option value="Đồng bộ" ${window.ttFilters.trangThaiDongBo === 'Đồng bộ' ? 'selected' : ''}>Đồng bộ</option>
++                        <option value="Loại bỏ" ${window.ttFilters.trangThaiDongBo === 'Loại bỏ' ? 'selected' : ''}>Loại bỏ</option>
++                        <option value="Chưa xử lý" ${window.ttFilters.trangThaiDongBo === 'Chưa xử lý' ? 'selected' : ''}>Chưa xử lý</option>
++                    </select>
++                    <div style="display: flex; gap: 6px; align-items: center;">
++                        <input type="date" class="form-control" style="width: 135px; height: 38px;" id="filter-tt-tungay" title="Từ ngày" value="${window.ttFilters.tuNgay || ''}" onchange="applyTTFilters()">
++                        <span style="color: var(--text-muted); font-size: 0.85rem;">-</span>
++                        <input type="date" class="form-control" style="width: 135px; height: 38px;" id="filter-tt-denngay" title="Đến ngày" value="${window.ttFilters.denNgay || ''}" onchange="applyTTFilters()">
++                    </div>
++                    <input type="text" class="form-control" placeholder="Tìm tiêu đề, văn bản..." style="width: 230px; height: 38px;" id="filter-tt-search" value="${window.ttFilters.search || ''}" oninput="applyTTFilters()">
++                    <button class="btn btn-secondary" onclick="resetTTFilters()" style="height: 38px; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; padding: 0 12px;"><i class="fa-solid fa-rotate-left"></i> Reset</button>
++                    <button class="btn btn-primary" id="btn-tt-gomnhom" onclick="openGomNhomModal()" style="height: 38px; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; padding: 0 12px;" disabled>
++                        <i class="fa-solid fa-object-group"></i> Gom nhóm
++                    </button>
++                </div>
++                <button class="btn btn-primary" onclick="openCreateTTModal()" style="height: 38px; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; padding: 0 16px;"><i class="fa-solid fa-plus"></i> Nhập thông tin thủ công</button>
++            </div>
++
++            <div class="table-container">
++                <table class="data-table" id="tt-general-table">
++                    <thead>
++                        <tr>
++                            <th style="width: 40px; text-align: center;"><input type="checkbox" id="tt-select-all" onchange="toggleTTSelectAll(this)" style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--primary);"></th>
++                            <th style="width: 50px; text-align: center;">STT</th>
++                            <th>Tiêu đề thông tin</th>
++                            <th>Nguồn</th>
++                            <th>Văn bản liên quan</th>
++                            <th>Lĩnh vực</th>
++                            <th>Địa bàn</th>
++                            <th>Ngày nhập</th>
++                            <th>Mức độ ảnh hưởng</th>
++                            <th>Trạng thái</th>
++                            <th>TT Đồng bộ</th>
++                            <th style="width: 120px;">Thao tác</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        ${rows.length ? rows : '<tr><td colspan="12" style="text-align: center; padding: 24px; color: var(--text-muted);">Không tìm thấy dữ liệu thông tin phù hợp</td></tr>'}
++                    </tbody>
++                </table>
++            </div>
++            
++            ${window.renderPaginationUI(totalItems, window.thongTinPage, pageSize, 'window.changeTTPage')}
++        `;
++
++        // Reset check-all status if active selections are empty
++        const checkAll = document.getElementById('tt-select-all');
++        if (checkAll) {
++            checkAll.checked = (window.selectedTTIds.length > 0 && window.selectedTTIds.length === paginated.length);
++        }
++        toggleGomNhomButtonState();
++    }
++
++    window.changeTTPage = function (p) {
++        window.thongTinPage = p;
++        renderThuThapTabContent();
++    };
++
++    function renderThuThapTabContent() {
++        const container = document.getElementById('thu-thap-tab-content');
++        if (container) {
++            container.innerHTML = '';
++            switch (window.thuThapTab) {
++                case 'dashboard':
++                    renderTTDashboard(container);
++                    break;
++                case 'csdl':
++                    renderTTCSDL(container);
++                    break;
++                case 'kenh1':
++                    renderTTKenh1(container);
++                    break;
++                case 'kenh2':
++                    renderTTKenh2(container);
++                    break;
++                case 'kenh3':
++                    renderTTKenh3(container);
++                    break;
++                case 'kenh4':
++                    renderTTKenh4(container);
++                    break;
++                case 'kenh5':
++                    renderTTKenh5(container);
++                    break;
++                case 'chu-de':
++                    renderTTChuDe(container);
++                    break;
++            }
++        }
++    }
++
++    // --- TAB 3: BÁO CÁO CỦA CƠ QUAN (KÊNH 1) ---
++    function renderTTKenh1(container) {
++        const pageSize = 5;
++        const totalItems = mockData.dotThuThapBaoCao.length;
++        const totalPages = Math.ceil(totalItems / pageSize) || 1;
++        if (window.yeuCauPage > totalPages) window.yeuCauPage = totalPages;
++        const startIndex = (window.yeuCauPage - 1) * pageSize;
++        const paginated = mockData.dotThuThapBaoCao.slice(startIndex, startIndex + pageSize);
++
++        let rows = paginated.map((dot, idx) => {
++            const stt = startIndex + idx + 1;
++            const completed = dot.danhSachDonVi.filter(x => x.trangThai === 'Đã gửi báo cáo').length;
++            const total = dot.danhSachDonVi.length;
++
++            return `
++                <tr>
++                    <td style="text-align: center;">${stt}</td>
++                    <td><strong>${dot.tenDot}</strong></td>
++                    <td>${formatDate(dot.ngayTao)}</td>
++                    <td><span style="font-size: 0.9rem; color: var(--text-main); font-weight: 500;">${dot.bieuMau}</span></td>
++                    <td>
++                        <div style="font-weight: 600; color: var(--primary);">${completed}/${total} đơn vị</div>
++                        <div style="font-size: 0.8rem; color: var(--text-muted);">
++                            Quá hạn: ${dot.danhSachDonVi.filter(x => x.trangThai === 'Quá hạn').length} | Chưa gửi: ${dot.danhSachDonVi.filter(x => x.trangThai === 'Chưa gửi').length}
++                        </div>
++                    </td>
++                    <td>
++                        <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem; border-color: var(--primary); color: var(--primary); background: transparent;" onclick="alert('Đã gửi thông báo đôn đốc thành công đến các đơn vị chưa hoàn thành!')"><i class="fa-solid fa-paper-plane"></i> Đôn đốc</button>
++                    </td>
++                </tr>
++            `;
++        }).join('');
++
++        container.innerHTML = `
++            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
++                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Khởi tạo các đợt yêu cầu báo cáo định kỳ hoặc chuyên đề gửi các Sở, ban, ngành, địa phương để tổng hợp thông tin khó khăn vướng mắc.</p>
++                <button class="btn btn-primary" onclick="openCreateDotModal()"><i class="fa-solid fa-plus"></i> Khởi tạo đợt thu thập</button>
++            </div>
++
++            <div class="table-container">
++                <table class="data-table">
++                    <thead>
++                        <tr>
++                            <th style="width: 50px; text-align: center;">STT</th>
++                            <th>Tên đợt yêu cầu thu thập thông tin</th>
++                            <th>Ngày khởi tạo</th>
++                            <th>Biểu mẫu / Phiếu khảo sát</th>
++                            <th>Tiến độ báo cáo</th>
++                            <th style="width: 120px;">Thao tác</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        ${rows.length ? rows : '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">Không có đợt yêu cầu báo cáo nào</td></tr>'}
++                    </tbody>
++                </table>
++            </div>
++            ${window.renderPaginationUI(totalItems, window.yeuCauPage, pageSize, 'window.changeYeuCauPage')}
++        `;
++    }
++
++    window.changeYeuCauPage = function (p) {
++        window.yeuCauPage = p;
++        renderThuThapTabContent();
++    };
++
++    window.openCreateDotModal = function () {
++        const modal = document.createElement('div');
++        modal.id = 'create-dot-modal';
++        modal.style = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
++        modal.innerHTML = `
++            <div class="glass-card animate-fade-in" style="width: 550px; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px;">
++                <h3 style="margin-top: 0; margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Khởi tạo đợt yêu cầu báo cáo</h3>
++                <div class="form-group" style="margin-bottom: 16px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Tên đợt yêu cầu thu thập <span style="color: red;">*</span></label>
++                    <input type="text" id="dot-ten" class="form-control" placeholder="Ví dụ: Rà soát vướng mắc thi hành Luật Đất đai năm 2026..." style="width: 100%; height: 40px; box-sizing: border-box;">
++                </div>
++                <div class="form-group" style="margin-bottom: 16px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Biểu mẫu khảo sát áp dụng</label>
++                    <select id="dot-bieumau" class="form-control" style="width: 100%; height: 40px; box-sizing: border-box;">
++                        <option>Biểu mẫu rà soát khó khăn vướng mắc (E-Form)</option>
++                        <option>Phiếu khảo sát cơ sở sản xuất kinh doanh (PDF)</option>
++                        <option>Mẫu báo cáo định kỳ theo Thông tư (Word)</option>
++                    </select>
++                </div>
++                <div class="form-group" style="margin-bottom: 24px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Danh sách đơn vị nhận yêu cầu</label>
++                    <div style="display: flex; flex-direction: column; gap: 8px; max-height: 150px; overflow-y: auto; border: 1px solid var(--border-color); padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.01);">
++                        <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;"><input type="checkbox" class="dot-dv-check" value="Sở Tài nguyên và Môi trường Hà Nội" checked> Sở Tài nguyên và Môi trường Hà Nội</label>
++                        <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;"><input type="checkbox" class="dot-dv-check" value="Sở Tài nguyên và Môi trường Bắc Ninh" checked> Sở Tài nguyên và Môi trường Bắc Ninh</label>
++                        <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;"><input type="checkbox" class="dot-dv-check" value="Sở Tài nguyên và Môi trường Đà Nẵng"> Sở Tài nguyên và Môi trường Đà Nẵng</label>
++                        <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;"><input type="checkbox" class="dot-dv-check" value="Sở Tài nguyên và Môi trường TP.HCM"> Sở Tài nguyên và Môi trường TP.HCM</label>
++                    </div>
++                </div>
++                <div style="display: flex; justify-content: flex-end; gap: 12px;">
++                    <button class="btn btn-secondary" onclick="document.getElementById('create-dot-modal').remove()">Hủy</button>
++                    <button class="btn btn-primary" onclick="saveNewDotThuThap()">Khởi tạo & Gửi yêu cầu</button>
++                </div>
++            </div>
++        `;
++        document.body.appendChild(modal);
++    };
++
++    window.saveNewDotThuThap = function () {
++        const ten = document.getElementById('dot-ten').value.trim();
++        if (!ten) {
++            alert('Vui lòng nhập tên đợt thu thập!');
++            return;
++        }
++
++        const listDVs = [];
++        document.querySelectorAll('.dot-dv-check:checked').forEach(cb => {
++            listDVs.push({ donVi: cb.value, trangThai: 'Chưa gửi' });
++        });
++
++        if (listDVs.length === 0) {
++            alert('Vui lòng chọn ít nhất một đơn vị nhận yêu cầu!');
++            return;
++        }
++
++        mockData.dotThuThapBaoCao.unshift({
++            id: 'DTT' + String(mockData.dotThuThapBaoCao.length + 1).padStart(2, '0'),
++            tenDot: ten,
++            ngayTao: new Date().toISOString().split('T')[0],
++            bieuMau: document.getElementById('dot-bieumau').value,
++            danhSachDonVi: listDVs
++        });
++
++        alert('Khởi tạo đợt yêu cầu báo cáo thành công!');
++        document.getElementById('create-dot-modal').remove();
++        renderThuThapTabContent();
++    };
++
++    // --- TAB 4: PHẢN ÁNH KIẾN NGHỊ (KÊNH 2) ---
++    function renderTTKenh2(container) {
++        const pageSize = 5;
++        const totalItems = mockData.phanAnhKienNghiNguon.length;
++        const totalPages = Math.ceil(totalItems / pageSize) || 1;
++        if (window.phanAnhPage > totalPages) window.phanAnhPage = totalPages;
++        const startIndex = (window.phanAnhPage - 1) * pageSize;
++        const paginated = mockData.phanAnhKienNghiNguon.slice(startIndex, startIndex + pageSize);
++
++        let rows = paginated.map((pa, idx) => {
++            const stt = startIndex + idx + 1;
++            
++            // Check if processed
++            const exists = mockData.thongTinTheoDoi.find(x => x.tieuDe === pa.tieuDe);
++            const isProcessed = exists || pa.isSynced || pa.isDiscarded;
++
++            // Keep original source status
++            let displayStatus = pa.trangThai || 'Đang xử lý';
++
++            return `
++                <tr>
++                    <td style="text-align: center;">${stt}</td>
++                    <td><strong>${pa.tieuDe}</strong></td>
++                    <td style="max-width: 300px; white-space: normal;">${pa.noiDung}</td>
++                    <td>${formatDate(pa.thoiGian)}</td>
++                    <td>${pa.donViXuLy}</td>
++                    <td>${pa.capXuLy}</td>
++                    <td><span class="badge-status badge-warning">${displayStatus}</span></td>
++                    <td style="text-align: center;">
++                        <div style="display:flex; gap: 8px; align-items: center; justify-content: center;">
++                            ${!isProcessed ? `
++                                <button class="btn btn-primary" style="background: #00b074; border: 1px solid #00b074; color: white; display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" onclick="syncFeedbackToCSDL('${pa.id}')"><i class="fa-solid fa-circle-down"></i> Đồng bộ</button>
++                                <button class="btn" style="background: white; border: 1px solid #ef4444; color: #ef4444; display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" onclick="discardFeedback('${pa.id}')"><i class="fa-solid fa-ban"></i> Loại bỏ</button>
++                            ` : `<span style="font-size: 0.9rem; color: var(--text-muted); font-weight: 500; padding-left: 8px;">Đã xử lý</span>`}
++                        </div>
++                    </td>
++                </tr>
++            `;
++        }).join('');
++
++        container.innerHTML = `
++            <div style="display:flex; justify-content: space-between; margin-bottom: 20px; align-items: center;">
++                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Đồng bộ trực tiếp dữ liệu phản ánh kiến nghị của người dân và doanh nghiệp liên quan đến văn bản quy phạm pháp luật.</p>
++                <button class="btn btn-primary" onclick="syncAllFeedbacksSimulate(this)" style="background: #1e40af; border: none; color: white; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer;"><i class="fa-solid fa-arrows-rotate"></i> Đồng bộ nhanh từ hệ thống PAKN</button>
++            </div>
++
++            <div class="table-container">
++                <table class="data-table">
++                    <thead>
++                        <tr>
++                            <th style="width: 50px; text-align: center;">STT</th>
++                            <th>TIÊU ĐỀ PHẢN ÁNH</th>
++                            <th>NỘI DUNG</th>
++                            <th>THỜI GIAN</th>
++                            <th>ĐƠN VỊ TIẾP NHẬN</th>
++                            <th>CẤP XỬ LÝ</th>
++                            <th>TRẠNG THÁI NGUỒN</th>
++                            <th style="width: 220px; text-align: center;">HÀNH ĐỘNG</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        ${rows.length ? rows : '<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Không tìm thấy dữ liệu phản ánh phù hợp</td></tr>'}
++                    </tbody>
++                </table>
++            </div>
++            ${window.renderPaginationUI(totalItems, window.phanAnhPage, pageSize, 'window.changePhanAnhPage')}
++        `;
++    }
++
++    window.changePhanAnhPage = function (p) {
++        window.phanAnhPage = p;
++        renderThuThapTabContent();
++    };
++
++    window.syncFeedbackToCSDL = function (id) {
++        let pa = mockData.phanAnhKienNghiNguon.find(x => x.id === id);
++        if (!pa) return;
++
++        // Check if already in CSDL
++        let exists = mockData.thongTinTheoDoi.find(x => x.tieuDe === pa.tieuDe);
++        if (exists) {
++            pa.isSynced = true;
++            alert('Thông tin này đã được đồng bộ về CSDL rồi!');
++            renderThuThapTabContent();
++            return;
++        }
++
++        mockData.thongTinTheoDoi.unshift({
++            id: 'TT' + String(mockData.thongTinTheoDoi.length + 1).padStart(2, '0'),
++            tieuDe: pa.tieuDe,
++            nguonThongTin: 'Phản ánh kiến nghị',
++            vanBanLienQuan: pa.tieuDe.includes('sổ đỏ') || pa.tieuDe.includes('đất') ? 'Luật Đất đai' : 'Luật An toàn thực phẩm',
++            dieuKhoanLienQuan: '',
++            diaBan: pa.donViXuLy.replace('UBND Tỉnh ', ''),
++            linhVuc: pa.tieuDe.includes('sổ đỏ') || pa.tieuDe.includes('đất') ? 'Đất đai' : 'An toàn thực phẩm',
++            phanLoai: 'Có giá trị',
++            noiDungChiTiet: pa.noiDung,
++            taiLieuDinhKem: 'pakn_he_thong_dong_bo.pdf',
++            trangThaiXuLy: 'Đang xử lý',
++            ngayTao: new Date().toISOString().split('T')[0]
++        });
++
++        pa.isSynced = true;
++        alert('Đồng bộ dữ liệu thành công về CSDL thông tin theo dõi!');
++        renderThuThapTabContent();
++    };
++
++    window.discardFeedback = function (id) {
++        let pa = mockData.phanAnhKienNghiNguon.find(x => x.id === id);
++        if (pa) {
++            pa.isDiscarded = true;
++            alert('Đã loại bỏ phản ánh kiến nghị này khỏi danh sách đồng bộ!');
++            renderThuThapTabContent();
++        }
++    };
++
++    window.syncAllFeedbacksSimulate = function (btn) {
++        let originalText = btn.innerHTML;
++        btn.disabled = true;
++        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang đồng bộ...';
++
++        setTimeout(() => {
++            btn.disabled = false;
++            btn.innerHTML = originalText;
++
++            let count = 0;
++            mockData.phanAnhKienNghiNguon.forEach(pa => {
++                let exists = mockData.thongTinTheoDoi.find(x => x.tieuDe === pa.tieuDe);
++                if (!exists && !pa.isDiscarded && !pa.isSynced) {
++                    pa.isSynced = true;
++                    mockData.thongTinTheoDoi.unshift({
++                        id: 'TT' + String(mockData.thongTinTheoDoi.length + 1).padStart(2, '0'),
++                        tieuDe: pa.tieuDe,
++                        nguonThongTin: 'Phản ánh kiến nghị',
++                        vanBanLienQuan: pa.tieuDe.includes('sổ đỏ') || pa.tieuDe.includes('đất') ? 'Luật Đất đai' : 'Luật An toàn thực phẩm',
++                        dieuKhoanLienQuan: '',
++                        diaBan: pa.donViXuLy.replace('UBND Tỉnh ', ''),
++                        linhVuc: pa.tieuDe.includes('sổ đỏ') || pa.tieuDe.includes('đất') ? 'Đất đai' : 'An toàn thực phẩm',
++                        phanLoai: 'Có giá trị',
++                        noiDungChiTiet: pa.noiDung,
++                        taiLieuDinhKem: 'pakn_he_thong_dong_bo.pdf',
++                        trangThaiXuLy: 'Đang xử lý',
++                        ngayTao: new Date().toISOString().split('T')[0]
++                    });
++                    count++;
++                } else if (exists) {
++                    pa.isSynced = true;
++                }
++            });
++
++            alert(`Đồng bộ hoàn tất! Đã thêm mới ${count} phản ánh kiến nghị vào CSDL.`);
++            renderThuThapTabContent();
++        }, 800);
++    };
++
++    // --- TAB 5: THÔNG TIN ĐẠI CHÚNG (KÊNH 3) ---
++    function renderTTKenh3(container) {
++        const pageSize = 5;
++        const totalItems = mockData.tinBaoChiNguon.length;
++        const totalPages = Math.ceil(totalItems / pageSize) || 1;
++        if (window.tinBaoChiPage > totalPages) window.tinBaoChiPage = totalPages;
++        const startIndex = (window.tinBaoChiPage - 1) * pageSize;
++        const paginated = mockData.tinBaoChiNguon.slice(startIndex, startIndex + pageSize);
++
++        let articlesHTML = paginated.map((art) => {
++            return `
++                <div class="glass-card" style="padding: 16px; margin-top: 16px; border: 1px solid var(--border-color); background: #f8fafc; border-radius: 8px;">
++                    <div style="display:flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
++                        <h4 style="margin: 0; color: var(--primary); font-size: 1rem; font-weight: 600;">${art.tieuDe}</h4>
++                        <div style="display: flex; gap: 6px;">
++                            <span class="badge-status" style="background: rgba(59, 130, 246, 0.05); color: var(--primary); font-weight: 600; font-size: 0.75rem;">${art.kenhThongTin || 'Báo điện tử'}</span>
++                            <span class="badge-status" style="background: rgba(16,185,129,0.05); color: #10b981; font-weight: 600; font-size: 0.75rem;">${art.tenBao}</span>
++                        </div>
++                    </div>
++                    <p style="font-size: 0.85rem; color: var(--text-muted); margin: 4px 0;"><i class="fa-regular fa-calendar"></i> Đăng ngày: ${formatDate(art.ngayDang)} | Lĩnh vực: ${art.linhVuc} | Địa bàn: ${art.diaBan}</p>
++                    <p style="font-size: 0.9rem; line-height: 1.4; color: var(--text-main); margin-top: 8px;">${art.tomTat}</p>
++                    
++                    <div style="font-size: 0.85rem; margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; justify-content: space-between; align-items: center;">
++                        <div>
++                            <span>Văn bản liên quan: <strong>${art.vanBanLienQuan} (Khoản/Điều: ${art.dieuKhoanLienQuan || 'N/A'})</strong></span>
++                            ${art.duongDan ? `<a href="${art.duongDan}" target="_blank" style="margin-left: 12px; color: var(--primary); text-decoration: none;"><i class="fa-solid fa-up-right-from-square"></i> Xem chi tiết</a>` : ''}
++                        </div>
++                        <div style="display: flex; gap: 8px;">
++                            <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem; background: #10b981; border-color: #10b981;" onclick="syncPressArticleToCSDL('${art.id}')"><i class="fa-solid fa-circle-down"></i> Đồng bộ</button>
++                        </div>
++                    </div>
++                </div>
++            `;
++        }).join('');
++
++        container.innerHTML = `
++            <div style="display:flex; justify-content: space-between; align-items: center;">
++                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Quản lý tin bài từ các báo điện tử, đài phát thanh truyền hình liên quan đến các vướng mắc áp dụng pháp luật.</p>
++                <button class="btn btn-primary" onclick="openCreatePressModal()"><i class="fa-solid fa-plus"></i> Nhập thông tin đại chúng</button>
++            </div>
++            
++            <div style="margin-top: 10px;">
++                ${articlesHTML.length ? articlesHTML : '<div style="text-align: center; padding: 30px; color: var(--text-muted);">Không có bài viết nào</div>'}
++            </div>
++            ${window.renderPaginationUI(totalItems, window.tinBaoChiPage, pageSize, 'window.changeTinBaoChiPage')}
++        `;
++    }
++
++    window.changeTinBaoChiPage = function (p) {
++        window.tinBaoChiPage = p;
++        renderThuThapTabContent();
++    };
++
++    window.syncPressArticleToCSDL = function (id) {
++        let art = mockData.tinBaoChiNguon.find(x => x.id === id);
++        if (!art) return;
++
++        let exists = mockData.thongTinTheoDoi.find(x => x.tieuDe === art.tieuDe);
++        if (exists) {
++            alert('Thông tin này đã được đồng bộ về CSDL rồi!');
++            return;
++        }
++
++        mockData.thongTinTheoDoi.unshift({
++            id: 'TT' + String(mockData.thongTinTheoDoi.length + 1).padStart(2, '0'),
++            tieuDe: art.tieuDe,
++            nguonThongTin: 'Thông tin đại chúng',
++            vanBanLienQuan: art.vanBanLienQuan,
++            dieuKhoanLienQuan: art.dieuKhoanLienQuan || '',
++            diaBan: art.diaBan,
++            linhVuc: art.linhVuc,
++            phanLoai: 'Thông tin chính',
++            noiDungChiTiet: art.tomTat + `\n(Xem chi tiết tại: ${art.duongDan})`,
++            taiLieuDinhKem: art.fileDinhKem || 'tin_bao_chi.pdf',
++            trangThaiXuLy: 'Chưa xử lý',
++            ngayTao: new Date().toISOString().split('T')[0],
++            isManual: true
++        });
++
++        alert('Đã đồng bộ thông tin đại chúng về CSDL thành công!');
++        renderThuThapTabContent();
++    };
++
++    window.openCreatePressModal = function () {
++        const modal = document.createElement('div');
++        modal.id = 'create-press-modal';
++        modal.style = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
++        modal.innerHTML = `
++            <div class="glass-card animate-fade-in" style="width: 550px; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px;">
++                <h3 style="margin-top: 0; margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Nhập bài viết thông tin đại chúng</h3>
++                <div class="form-group" style="margin-bottom: 16px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Tiêu đề tin bài <span style="color: red;">*</span></label>
++                    <input type="text" id="press-tieuDe" class="form-control" placeholder="Nhập tiêu đề..." style="width: 100%; height: 40px; box-sizing: border-box;">
++                </div>
++                <div class="form-group" style="margin-bottom: 16px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Kênh thông tin</label>
++                    <select id="press-kenh" class="form-control" style="width: 100%; height: 40px; box-sizing: border-box;">
++                        <option>Báo điện tử</option>
++                        <option>Báo in</option>
++                        <option>Đài Phát thanh / Truyền hình</option>
++                        <option>Cổng thông tin điện tử</option>
++                    </select>
++                </div>
++                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
++                    <div class="form-group">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Tên cơ quan báo chí</label>
++                        <input type="text" id="press-tenBao" class="form-control" placeholder="Ví dụ: Báo Nhân Dân, Dân Trí..." style="width: 100%; height: 40px; box-sizing: border-box;">
++                    </div>
++                    <div class="form-group">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Ngày đăng</label>
++                        <input type="date" id="press-ngay" class="form-control" style="width: 100%; height: 40px; box-sizing: border-box;" value="${new Date().toISOString().split('T')[0]}">
++                    </div>
++                </div>
++                <div class="form-group" style="margin-bottom: 16px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Tóm tắt nội dung vướng mắc <span style="color: red;">*</span></label>
++                    <textarea id="press-tomtat" class="form-control" rows="3" placeholder="Tóm tắt ngắn gọn nội dung bất cập..." style="width: 100%; box-sizing: border-box;"></textarea>
++                </div>
++                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
++                    <div class="form-group">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Lĩnh vực</label>
++                        <select id="press-linhvuc" class="form-control" style="width: 100%; height: 40px; box-sizing: border-box;">
++                            <option>Đất đai</option>
++                            <option>An toàn thực phẩm</option>
++                            <option>Thủy sản</option>
++                        </select>
++                    </div>
++                    <div class="form-group">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Văn bản liên quan</label>
++                        <input type="text" id="press-vb" class="form-control" placeholder="Ví dụ: Luật Đất đai" style="width: 100%; height: 40px; box-sizing: border-box;">
++                    </div>
++                </div>
++                <div style="display: flex; justify-content: flex-end; gap: 12px;">
++                    <button class="btn btn-secondary" onclick="document.getElementById('create-press-modal').remove()">Hủy</button>
++                    <button class="btn btn-primary" onclick="saveNewPressArticle()">Lưu & Thêm</button>
++                </div>
++            </div>
++        `;
++        document.body.appendChild(modal);
++    };
++
++    window.saveNewPressArticle = function () {
++        const tieuDe = document.getElementById('press-tieuDe').value.trim();
++        const tomtat = document.getElementById('press-tomtat').value.trim();
++        if (!tieuDe || !tomtat) {
++            alert('Vui lòng nhập đầy đủ Tiêu đề và Tóm tắt!');
++            return;
++        }
++
++        mockData.tinBaoChiNguon.unshift({
++            id: 'BC' + String(mockData.tinBaoChiNguon.length + 1).padStart(2, '0'),
++            tieuDe: tieuDe,
++            kenhThongTin: document.getElementById('press-kenh').value,
++            tenBao: document.getElementById('press-tenBao').value.trim() || 'Nguồn khác',
++            ngayDang: document.getElementById('press-ngay').value,
++            tomTat: tomtat,
++            vanBanLienQuan: document.getElementById('press-vb').value.trim() || 'Chưa rõ',
++            dieuKhoanLienQuan: '',
++            diaBan: 'Toàn quốc',
++            linhVuc: document.getElementById('press-linhvuc').value,
++            fileDinhKem: 'press_article_manual.pdf'
++        });
++
++        alert('Thêm bài viết thông tin đại chúng thành công!');
++        document.getElementById('create-press-modal').remove();
++        renderThuThapTabContent();
++    };
++
++    // --- TAB 6: HOẠT ĐỘNG KIỂM TRA (KÊNH 4) ---
++    function renderTTKenh4(container) {
++        const pageSize = 5;
++        const totalItems = mockData.hoatDongKiemTraKenh.length;
++        const totalPages = Math.ceil(totalItems / pageSize) || 1;
++        if (window.hoatDongPage > totalPages) window.hoatDongPage = totalPages;
++        const startIndex = (window.hoatDongPage - 1) * pageSize;
++        const paginated = mockData.hoatDongKiemTraKenh.slice(startIndex, startIndex + pageSize);
++
++        let rows = paginated.map((kt, idx) => {
++            const stt = startIndex + idx + 1;
++            let isSynced = kt.trangThaiChuyen === 'Đã đồng bộ thành dữ liệu theo dõi';
++
++            return `
++                <tr>
++                    <td style="text-align: center;">${stt}</td>
++                    <td><strong>${kt.doanKiemTra}</strong></td>
++                    <td>${kt.bienBan}</td>
++                    <td style="max-width: 250px; white-space: normal;">${kt.ketLuan}</td>
++                    <td style="max-width: 250px; white-space: normal;">${kt.kienNghi}</td>
++                    <td><span class="badge-status ${isSynced ? 'badge-success' : 'badge-warning'}">${kt.trangThaiChuyen}</span></td>
++                    <td>
++                        <div style="display:flex; gap: 8px;">
++                            ${!isSynced ? `
++                                <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem; background: #10b981; border-color: #10b981;" onclick="syncKiemTraToCSDL('${kt.id}')"><i class="fa-solid fa-arrows-spin"></i> Đồng bộ ngay</button>
++                            ` : `<span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Đã chuyển đổi</span>`}
++                        </div>
++                    </td>
++                </tr>
++            `;
++        }).join('');
++
++        container.innerHTML = `
++            <div class="glass-card" style="margin-bottom: 24px; padding: 16px; background: rgba(16,185,129,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
++                <h3 style="font-size: 1.05rem; color: var(--primary); margin-top: 0; font-weight: 600;"><i class="fa-solid fa-clipboard-check"></i> Chuyển đổi tự động từ Hoạt động kiểm tra thi hành</h3>
++                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0;">Khi các đoàn kiểm tra hoàn tất hoạt động kiểm tra thực địa, hệ thống sẽ tự động tổng hợp kết quả (Biên bản làm việc, Kết luận, Kiến nghị sửa đổi chính sách) để đồng bộ làm dữ liệu đầu vào phục vụ theo dõi thi hành pháp luật.</p>
++            </div>
++
++            <div class="table-container">
++                <table class="data-table">
++                    <thead>
++                        <tr>
++                            <th style="width: 50px; text-align: center;">STT</th>
++                            <th>Đoàn kiểm tra</th>
++                            <th>Biên bản làm việc</th>
++                            <th>Kết luận kiểm tra</th>
++                            <th>Kiến nghị sửa đổi</th>
++                            <th>Trạng thái nguồn</th>
++                            <th style="width: 140px;">Hành động</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        ${rows.length ? rows : '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Không có hoạt động kiểm tra nào</td></tr>'}
++                    </tbody>
++                </table>
++            </div>
++            ${window.renderPaginationUI(totalItems, window.hoatDongPage, pageSize, 'window.changeHoatDongPage')}
++        `;
++    }
++
++    window.changeHoatDongPage = function (p) {
++        window.hoatDongPage = p;
++        renderThuThapTabContent();
++    };
++
++    window.syncKiemTraToCSDL = function (id) {
++        let kt = mockData.hoatDongKiemTraKenh.find(x => x.id === id);
++        if (!kt) return;
++
++        mockData.thongTinTheoDoi.unshift({
++            id: 'TT' + String(mockData.thongTinTheoDoi.length + 1).padStart(2, '0'),
++            tieuDe: `Kiến nghị từ ${kt.doanKiemTra}`,
++            nguonThongTin: 'Thanh tra, kiểm tra',
++            vanBanLienQuan: kt.ketLuan.includes('Đất đai') ? 'Luật Đất đai' : 'Luật Thủy sản',
++            dieuKhoanLienQuan: '',
++            diaBan: 'Bắc Ninh',
++            linhVuc: kt.ketLuan.includes('Đất đai') ? 'Đất đai' : 'Thủy sản',
++            phanLoai: 'Có giá trị',
++            noiDungChiTiet: `Biên bản: ${kt.bienBan}\nKết luận: ${kt.ketLuan}\nKiến nghị chính: ${kt.kienNghi}`,
++            taiLieuDinhKem: 'bien_ban_kiem_tra.pdf',
++            trangThaiXuLy: 'Chưa xử lý',
++            ngayTao: new Date().toISOString().split('T')[0]
++        });
++
++        kt.trangThaiChuyen = 'Đã đồng bộ thành dữ liệu theo dõi';
++        alert('Đồng bộ dữ liệu đoàn kiểm tra thành công!');
++        renderThuThapTabContent();
++    };
++
++    // --- TAB 7: KẾT NỐI HỆ THỐNG NGUỒN (KÊNH 5) ---
++    function renderTTKenh5(container) {
++        const pageSize = 5;
++        const totalItems = mockData.heThongNguonKetNoi.length;
++        const totalPages = Math.ceil(totalItems / pageSize) || 1;
++        if (window.ketNoiPage > totalPages) window.ketNoiPage = totalPages;
++        const startIndex = (window.ketNoiPage - 1) * pageSize;
++        const paginated = mockData.heThongNguonKetNoi.slice(startIndex, startIndex + pageSize);
++
++        let rows = paginated.map((kn, idx) => {
++            const stt = startIndex + idx + 1;
++            let warnClass = 'badge-warning';
++            if (kn.trangThaiCanhBao === 'Cảnh báo đỏ') warnClass = 'badge-danger';
++            if (kn.trangThaiCanhBao === 'Cảnh báo xanh') warnClass = 'badge-success';
++
++            return `
++                <tr>
++                    <td style="text-align: center;">${stt}</td>
++                    <td><strong>${kn.heThongNguon}</strong></td>
++                    <td style="max-width: 350px; white-space: normal;">${kn.chiSoCanhBao}</td>
++                    <td><span class="badge-status ${warnClass}">${kn.trangThaiCanhBao}</span></td>
++                    <td>${kn.vanBanLienQuan}</td>
++                    <td>
++                        <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem; background: #10b981; border-color: #10b981;" onclick="syncKetNoiToCSDL('${kn.id}')"><i class="fa-solid fa-arrow-down-short-wide"></i> Tạo vướng mắc</button>
++                    </td>
++                </tr>
++            `;
++        }).join('');
++
++        container.innerHTML = `
++            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
++                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Theo dõi các cảnh báo tự động do các hệ thống nghiệp vụ (Một cửa điện tử, Cơ sở dữ liệu tố tụng, Cổng PAKN quốc gia) liên thông phát hiện bất cập thực tế.</p>
++            </div>
++
++            <div class="table-container">
++                <table class="data-table">
++                    <thead>
++                        <tr>
++                            <th style="width: 50px; text-align: center;">STT</th>
++                            <th>Hệ thống nguồn liên thông</th>
++                            <th>Chỉ số/Nội dung cảnh báo</th>
++                            <th>Mức độ cảnh báo</th>
++                            <th>Văn bản liên quan</th>
++                            <th style="width: 150px;">Hành động</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        ${rows.length ? rows : '<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">Không phát hiện cảnh báo liên thông nào</td></tr>'}
++                    </tbody>
++                </table>
++            </div>
++            ${window.renderPaginationUI(totalItems, window.ketNoiPage, pageSize, 'window.changeKetNoiPage')}
++        `;
++    }
++
++    window.changeKetNoiPage = function (p) {
++        window.ketNoiPage = p;
++        renderThuThapTabContent();
++    };
++
++    window.syncKetNoiToCSDL = function (id) {
++        let kn = mockData.heThongNguonKetNoi.find(x => x.id === id);
++        if (!kn) return;
++
++        mockData.thongTinTheoDoi.unshift({
++            id: 'TT' + String(mockData.thongTinTheoDoi.length + 1).padStart(2, '0'),
++            tieuDe: `Cảnh báo bất cập: ${kn.chiSoCanhBao.substring(0, 50)}...`,
++            nguonThongTin: 'Kết nối hệ thống nguồn',
++            vanBanLienQuan: kn.vanBanLienQuan,
++            dieuKhoanLienQuan: '',
++            diaBan: 'Hà Nội',
++            linhVuc: kn.vanBanLienQuan.includes('Đất đai') ? 'Đất đai' : 'Thủy sản',
++            phanLoai: 'Có giá trị',
++            noiDungChiTiet: `Cảnh báo liên thông hệ thống nguồn:\nHệ thống phát hiện: ${kn.heThongNguon}\nNội dung cảnh báo: ${kn.chiSoCanhBao}\nMức độ: ${kn.trangThaiCanhBao}`,
++            taiLieuDinhKem: 'he_thong_canh_bao_log.pdf',
++            trangThaiXuLy: 'Đang xử lý',
++            ngayTao: new Date().toISOString().split('T')[0]
++        });
++
++        alert('Đã tạo thành công bản ghi thông tin theo dõi thi hành pháp luật từ cảnh báo liên thông!');
++        renderThuThapTabContent();
++    };
++
++    // --- TAB 8: TẠO CHỦ ĐỀ (NEW TAB!) ---
++    function renderTTChuDe(container) {
++        let rows = mockData.chuDeList.map((c, idx) => {
++            return `
++                <tr>
++                    <td style="text-align: center;">${idx + 1}</td>
++                    <td><strong style="color: var(--primary);">${c.id}</strong></td>
++                    <td><strong>${c.ten}</strong></td>
++                    <td>${c.moTa || 'N/A'}</td>
++                    <td>
++                        <button class="btn" style="padding: 4px 8px; font-size: 0.8rem; background: rgba(239, 68, 68, 0.05); color: #ef4444; border: 1px solid #ef4444;" onclick="deleteTTChuDe('${c.id}')"><i class="fa-solid fa-trash"></i> Xóa</button>
++                    </td>
++                </tr>
++            `;
++        }).join('');
++
++        container.innerHTML = `
++            <div style="display: grid; grid-template-columns: 1fr 1.8fr; gap: 24px;">
++                <!-- Add Topic Form -->
++                <div class="glass-card" style="padding: 20px; border: 1px solid var(--border-color); background: rgba(59, 130, 246, 0.01);">
++                    <h3 style="font-size: 1.1rem; color: var(--primary); margin-top: 0; margin-bottom: 20px; font-weight: 600;"><i class="fa-solid fa-plus"></i> Thêm chủ đề mới</h3>
++                    
++                    <div class="form-group" style="margin-bottom: 16px;">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Mã chủ đề <span style="color: red;">*</span></label>
++                        <input type="text" id="new-cd-id" class="form-control" placeholder="Ví dụ: CD04..." style="width: 100%; height: 40px; box-sizing: border-box;">
++                    </div>
++                    
++                    <div class="form-group" style="margin-bottom: 16px;">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Tên danh mục chủ đề <span style="color: red;">*</span></label>
++                        <input type="text" id="new-cd-ten" class="form-control" placeholder="Tên chủ đề..." style="width: 100%; height: 40px; box-sizing: border-box;">
++                    </div>
++                    
++                    <div class="form-group" style="margin-bottom: 20px;">
++                        <label class="form-label" style="font-weight: 600; margin-bottom: 6px; display: block;">Mô tả chi tiết</label>
++                        <textarea id="new-cd-mota" class="form-control" rows="4" placeholder="Mô tả tóm tắt phạm vi chủ đề..." style="width: 100%; box-sizing: border-box;"></textarea>
++                    </div>
++
++                    <button class="btn btn-primary" onclick="saveNewTTChuDe()" style="width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px;">
++                        <i class="fa-solid fa-floppy-disk"></i> Lưu danh mục chủ đề
++                    </button>
++                </div>
++
++                <!-- Topic List Table -->
++                <div class="glass-card" style="padding: 20px; border: 1px solid var(--border-color);">
++                    <h3 style="font-size: 1.1rem; color: var(--text-main); margin-top: 0; margin-bottom: 20px; font-weight: 600;"><i class="fa-solid fa-list-ul"></i> Danh mục các chủ đề hiện tại</h3>
++                    
++                    <div class="table-container" style="max-height: 400px; overflow-y: auto;">
++                        <table class="data-table">
++                            <thead>
++                                <tr>
++                                    <th style="width: 50px; text-align: center;">STT</th>
++                                    <th style="width: 80px;">Mã</th>
++                                    <th>Tên chủ đề</th>
++                                    <th>Mô tả phạm vi</th>
++                                    <th style="width: 80px;">Hành động</th>
++                                </tr>
++                            </thead>
++                            <tbody>
++                                ${rows.length ? rows : '<tr><td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Chưa có chủ đề nào được tạo</td></tr>'}
++                            </tbody>
++                        </table>
++                    </div>
++                </div>
++            </div>
++        `;
++    }
++
++    window.saveNewTTChuDe = function () {
++        const id = document.getElementById('new-cd-id').value.trim().toUpperCase();
++        const ten = document.getElementById('new-cd-ten').value.trim();
++        const moTa = document.getElementById('new-cd-mota').value.trim();
++
++        if (!id || !ten) {
++            alert('Vui lòng nhập đầy đủ Mã chủ đề và Tên chủ đề!');
++            return;
++        }
++
++        // Check duplicates
++        const exists = mockData.chuDeList.find(c => c.id === id || c.ten.toLowerCase() === ten.toLowerCase());
++        if (exists) {
++            alert('Mã chủ đề hoặc Tên chủ đề này đã tồn tại!');
++            return;
++        }
++
++        mockData.chuDeList.push({
++            id: id,
++            ten: ten,
++            moTa: moTa
++        });
++
++        alert('Thêm chủ đề thành công!');
++        renderThuThapTabContent();
++    };
++
++    window.deleteTTChuDe = function (id) {
++        if (confirm(`Bạn có chắc chắn muốn xóa chủ đề ${id}? Các bản ghi đã gom vào nhóm này sẽ được gỡ bỏ.`)) {
++            mockData.chuDeList = mockData.chuDeList.filter(c => c.id !== id);
++            
++            // Remove reference in thongTinTheoDoi
++            mockData.thongTinTheoDoi.forEach(item => {
++                if (item.chuDeId === id) {
++                    delete item.chuDeId;
++                }
++            });
++
++            renderThuThapTabContent();
++        }
++    };
++
++    // --- GOM NHÓM (GROUP ACTION POPUP) ---
++    window.openGomNhomModal = function () {
++        if (window.selectedTTIds.length === 0) {
++            alert('Vui lòng tick chọn ít nhất một bản ghi để gom nhóm!');
++            return;
++        }
++
++        // Generate options of topics
++        const topicOptions = mockData.chuDeList.map(c => `
++            <option value="${c.id}">${c.id} - ${c.ten}</option>
++        `).join('');
++
++        const modal = document.createElement('div');
++        modal.id = 'gom-nhom-modal';
++        modal.style = 'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;';
++        modal.innerHTML = `
++            <div class="glass-card animate-fade-in" style="width: 450px; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px;">
++                <h3 style="margin-top: 0; margin-bottom: 16px; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 10px;"><i class="fa-solid fa-object-group"></i> Gom nhóm chủ đề</h3>
++                <p style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 16px;">Đang chọn <strong>${window.selectedTTIds.length}</strong> bản ghi thông tin theo dõi.</p>
++                
++                <div class="form-group" style="margin-bottom: 24px;">
++                    <label class="form-label" style="font-weight: 600; margin-bottom: 8px; display: block;">Chọn nhóm chủ đề để gán</label>
++                    <select id="gom-nhom-select" class="form-control" style="width: 100%; height: 40px; box-sizing: border-box;">
++                        <option value="">-- Gỡ bỏ nhóm chủ đề cũ --</option>
++                        ${topicOptions}
++                    </select>
++                </div>
++                
++                <div style="display: flex; justify-content: flex-end; gap: 12px;">
++                    <button class="btn btn-secondary" onclick="document.getElementById('gom-nhom-modal').remove()">Hủy</button>
++                    <button class="btn btn-primary" onclick="confirmGomNhom()">Xác nhận gán</button>
++                </div>
++            </div>
++        `;
++        document.body.appendChild(modal);
++    };
++
++    window.confirmGomNhom = function () {
++        const selectVal = document.getElementById('gom-nhom-select').value;
++
++        window.selectedTTIds.forEach(id => {
++            const item = mockData.thongTinTheoDoi.find(r => r.id === id);
++            if (item) {
++                if (selectVal) {
++                    item.chuDeId = selectVal;
++                } else {
++                    delete item.chuDeId;
++                }
++            }
++        });
++
++        alert(selectVal ? 'Gom nhóm các bản ghi thành công!' : 'Đã gỡ nhóm các bản ghi thành công!');
++        document.getElementById('gom-nhom-modal').remove();
++        window.selectedTTIds = []; // Clear selection
++        renderThuThapTabContent();
++    };
++
+     function checkAlerts() {
+         let countVB01 = mockData.faqData.filter(q => q.soVanBanGoc === '12/2026/NĐ-CP').length;
+         if (countVB01 >= 5) {
